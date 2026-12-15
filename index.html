@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'"><link rel="icon" href="assets/mark.svg">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>月落之前 · Before Moonfall — Moonlight Studio</title>
+<meta name="description" content="一座可以用手势演奏的 3D 天文台。用鼠标、键盘或指尖点亮五颗星，听一首夜曲，等一头鲸游过月亮。">
+<link rel="canonical" href="https://zzz-qwq.github.io/moonfall/">
+<meta property="og:title" content="月落之前 · Before Moonfall">
+<meta property="og:description" content="点亮五颗星，等一头鲸游过月亮。">
+<meta property="og:image" content="https://zzz-qwq.github.io/moonfall/assets/cover.jpg">
+<meta property="og:image:alt" content="月光下，一座铜制天文台悬浮在云海上方。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zzz-qwq.github.io/moonfall/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07152b">
+<link rel="preload" as="image" href="assets/sky.jpg">
+<link rel="preload" as="image" href="assets/luna.png">
+<link rel="preload" as="fetch" href="assets/observatory.bin" crossorigin="anonymous">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="frame">
+<canvas id="sky"></canvas>
+<canvas id="world" tabindex="0" aria-label="浮空天文台。左右拖动旋转，滚轮缩放。按数字 1 到 5 点亮星星。"></canvas>
+<canvas id="effects"></canvas>
+<div id="veil"></div>
+<header>
+<div class="mark"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" stroke-dasharray="1.4 4.88"/><path d="M22 6A12 12 0 1 0 30 22A12 12 0 0 1 22 6Z" fill="currentColor" stroke="none"/><path d="M23 8L24.3 14 29 15 24.3 16 23 22 21.7 16 17 15 21.7 14Z" fill="currentColor" stroke="none"/></svg>MOONLIGHT STUDIO</div>
+<h1>月落之前</h1><div class="en">BEFORE MOONFALL</div>
+</header>
+<nav aria-label="体验选项">
+<button id="wave" title="摄像头手势 (G)" aria-label="摄像头手势" aria-pressed="false"><svg viewBox="0 0 26 26"><path d="M7.6 14.7V6.3a1.55 1.55 0 0 1 3.1 0v6.1M10.7 6V3.7a1.55 1.55 0 1 1 3.1 0v8.4M13.8 5.7a1.55 1.55 0 0 1 3.1 0v7.1M16.9 8.4a1.55 1.55 0 1 1 3.1 0v8.1a7 7 0 0 1-12.7 4.1L3 14.7c-1.1-1.7.94-3.25 2.29-2Z"/><path d="M22.6 1.2v4.5m-2.2-2.2h4.4" stroke="#ffcd7e"/></svg><span>手势</span></button>
+
+<button id="sound" aria-label="开启音乐" title="开启音乐 (M)"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span></button>
+<button id="photo" aria-label="保存无界面照片" title="保存无界面照片 (P)"><svg viewBox="0 0 24 24"><path d="M5 6.8H3a1.6 1.6 0 0 0-1.6 1.6V18A1.6 1.6 0 0 0 3 19.6h18a1.6 1.6 0 0 0 1.6-1.6V8.4A1.6 1.6 0 0 0 21 6.8h-4.5L15 4H9L7.5 6.8Z"/><circle cx="12" cy="13" r="4.2"/></svg></button>
+<button id="full" aria-label="全屏" title="切换全屏 (F)"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5"/></svg></button>
+</nav>
+<div id="stars"></div>
+<footer><span class="help"><svg viewBox="0 0 24 24"><path d="M5 8C-3 11 3 16 12 16C21 16 27 11 19 8M8 13L12 16 8 19M12 5v6"/></svg><span class="wide">拖动旋转</span><span class="compact">拖动</span><span class="sep"></span><span class="wide">滚轮缩放</span><span class="compact">双指缩放</span></span>
+<button id="home" title="回到正面 (R)"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1.2 5m-1.5-11v6H10"/></svg>复位</button></footer>
+<div id="quest"><div id="scale"><i></i><i></i><i></i><i></i><i></i></div><div id="lyric" aria-live="polite">点亮散落的五颗星</div></div>
+<div id="film" aria-live="polite"></div>
+<div id="after" hidden><button id="reprise">再看一次</button><button id="reset">重新拾星</button></div>
+<div id="toast" role="status"></div>
+<dialog id="guide" aria-labelledby="guide-head">
+<form method="dialog"><button autofocus class="x" aria-label="关闭说明"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button></form>
+<div class="overline">✧ &nbsp; HAND TRACKING</div>
+<h2 id="guide-head">用指尖拨动星空</h2>
+<div class="lesson"><i>01</i><div><strong>食指点星</strong> 让光点在星上停留半秒</div></div>
+<div class="lesson"><i>02</i><div><strong>捏合旋转</strong> 拇指和食指捏住，移动手掌</div></div>
+<div class="lesson"><i>03</i><div><strong>双手缩放</strong> 拉开或靠拢双手，拨响星弦</div></div>
+<div class="wish">彩蛋 &nbsp;·&nbsp; 两手靠近后迅速拉开，召唤流星雨。</div>
+<p>摄像头画面只在本机实时识别。首次使用会下载手势模型。画面不会保存或上传，也不会使用麦克风。按 Esc 或切到后台会关闭摄像头。</p>
+<div id="camera-error" role="alert"></div>
+<button id="consent">开启摄像头</button>
+</dialog>
+<div id="handhud" hidden>
+<canvas width="304" height="206" id="constellation" aria-label="双手星图"></canvas>
+<span id="gesture-status">请在镜头前举起手</span>
+</div>
+
+<div id="wait"><div>正在校准星轨<noscript><p>请启用 JavaScript，或<a href="assets/before-moonfall.mp4">观看 44 秒短片</a>。</p></noscript></div></div>
+</main>
+<script defer src="vendor/three.js"></script>
+<script defer src="src/model.js"></script>
+<script defer src="src/music.js"></script>
+<script defer src="src/whale.js"></script>
+<script defer src="src/world.js"></script>
+<script defer src="src/detector.js"></script>
+<script defer src="src/orbit.js"></script>
+<script defer src="src/gesture.js"></script>
+<script defer src="src/play.js"></script>
+</body></html>
